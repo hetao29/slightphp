@@ -29,7 +29,7 @@ namespace SlightPHP;
 class Tpl
 {
     /** 编译格式标记，用于自动重建旧编译文件。 */
-    private const COMPILE_HEADER = 'SlightPHP Tpl compiled-plans v10';
+    private const COMPILE_HEADER = 'SlightPHP Tpl compiled-plans v11';
 
     /** @var string 模板标签左分隔符；空值在渲染前初始化为默认值。 */
     public static $left_delimiter = '';

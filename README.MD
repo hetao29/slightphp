@@ -14,10 +14,10 @@ Tpl 默认启用上下文自动转义，已移除 `setContextMode()`、`getConte
 
 核心需要 PHP 8.0+。插件依赖通过 Composer 的 `suggest` 声明，默认不安装；使用 Db、Redis、Http、Session、Csrf 或 Captcha 时，再按需安装对应扩展或 Composer 包，见[插件依赖](docs/plugins.md#按需安装依赖)。
 
-当前发布版本为 6.7.4，新增 `SlightPHP\Session`，统一配置会话名称、Cookie 和缓存策略；Csrf 默认通过 `Session::start()` 按需启动会话，并保留 `Csrf::$sessionHandler` 自定义回调。用法见 [Session 手册](docs/session.md)，升级见 [6.7.4 修改说明](CHANGELOG.md#674--2026-11-20)。安装命令使用对应的包版本：
+当前发布版本为 6.7.5，模板支持括号开头的变量表达式（如 `{($name ?? "")}`），沿用上下文自动转义；旧编译缓存会自动重建。用法见 [模板手册](docs/templates.md)，升级见 [6.7.5 修改说明](CHANGELOG.md#675--2026-12-01)。安装命令使用对应的包版本：
 
 ```bash
-composer require hetao29/slightphp:^6.7.4
+composer require hetao29/slightphp:^6.7.5
 ```
 
 ## 创建应用

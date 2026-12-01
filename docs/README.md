@@ -1,6 +1,6 @@
 # SlightPHP 6.x 框架使用文档
 
-当前发布版本为 **6.7.4**，新增 `SlightPHP\Session`，统一配置会话名称、Cookie 和缓存策略；Csrf 默认改用 `Session::start()`，保留 `Csrf::$sessionHandler` 自定义回调。修改说明见 [6.7.4](../CHANGELOG.md#674--2026-11-20)，接入见 [Session 手册](session.md)与 [CSRF 手册](csrf.md)。
+当前发布版本为 **6.7.5**，模板支持括号开头的变量表达式，沿用修饰链与上下文自动转义；编译缓存格式升级为 v11，旧缓存自动重建。修改说明见 [6.7.5](../CHANGELOG.md#675--2026-12-01)，用法见 [模板手册](templates.md)。
 
 6.x 提供 Session CSRF 防护，通过 Route 的 `csrf` 参数启用，支持自定义字段/请求头、`tokenInput()`、`tokenMeta()` 及公共配置。samples 提供三种表单写法与 Ajax、token 更新实验；接入见 [CSRF 使用手册](csrf.md)。
 

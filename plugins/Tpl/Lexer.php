@@ -167,13 +167,14 @@ final class Lexer
      * 常量和数字后可接实际右分隔符或表达式运算符，不写死 }、% 等分隔符字符。
      * 整个模板只构造一次；另外识别 PHP 的 true/false/null 字面量，其余常量仍限于
      * 大写命名，避免扩大普通 CSS/JS 标识符候选。
+     * 连续左括号/空白后以$开头的分组变量表达式也作为候选；不泛化到原生JS的(x)=>等。
      * @param string $right 已校验非空的右分隔符，按正则字面量处理。
      * @return string 使用完整源码字节偏移匹配的候选正则。
      */
     private static function candidatePattern(string $right): string
     {
         $ending = '(?=(?:' . preg_quote($right, '~') . '|[\s+\x2d*/.%?!<>=&|^\[\x7e]))';
-        return '~\G(?:\$|[\'\"]|(?i:/(?:if|foreach|for)\b|(?:if|elseif|else|foreach|for|include|part)\b)|[A-Za-z_\\\\][A-Za-z0-9_\\\\]*(?:::[A-Za-z_]\w*)?\s*\(|[A-Za-z_\\\\][A-Za-z0-9_\\\\]*::[A-Za-z_]\w*|[A-Za-z_]\w*\s+|(?:[A-Z_][A-Z0-9_]*|(?i:true|false|null))' . $ending . '|\d+' . $ending . ')~A';
+        return '~\G(?:(?:\(\s*)+\$|\$|[\'\"]|(?i:/(?:if|foreach|for)\b|(?:if|elseif|else|foreach|for|include|part)\b)|[A-Za-z_\\\\][A-Za-z0-9_\\\\]*(?:::[A-Za-z_]\w*)?\s*\(|[A-Za-z_\\\\][A-Za-z0-9_\\\\]*::[A-Za-z_]\w*|[A-Za-z_]\w*\s+|(?:[A-Z_][A-Z0-9_]*|(?i:true|false|null))' . $ending . '|\d+' . $ending . ')~A';
     }
 
     /**
