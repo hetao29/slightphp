@@ -2,7 +2,7 @@
 
 官网由 SlightPHP + Tpl 构建，内容依据当前仓库源码整理，不依赖外部图片、字体或 JavaScript 库。首页介绍核心定位，内页覆盖功能、插件、入门与可运行示例。
 
-正式官网地址为 [https://slightphp.com/](https://slightphp.com/)，页面统一展示 6.x 系列，安装命令使用当前发布版本 6.7.5。GitHub 链接用于源码与许可证，不作为官网地址。
+正式官网地址为 [https://slightphp.com/](https://slightphp.com/)，页面统一展示 6.x 系列，安装命令使用当前发布版本 6.8.0。GitHub 链接用于源码与许可证，不作为官网地址。
 
 ## 访问与部署
 
@@ -25,6 +25,7 @@
 | `/site/main/changelog` | 旧地址跳转至文档中的 ChangeLog |
 | `/lab/template/entry`、`/widgets/template/context` | include / part、变量作用域、默认自动转义、全部修饰器及 HTML/URL/JS/CSS 自动转义 |
 | `/lab/language/entry` | 三种语言的实时翻译、动态称呼、JSON 语言文件与缺失词条回退 |
+| `/lab/plugin/entry/db` | Db 实验：当前连接切到 `information_schema`、参数绑定查询、切回默认库与事务回滚；手册 `?doc=db.md` |
 | `/lab/plugin/entry/session` | Session 实验：引用读写、提交计数、刷新保留与浏览器会话隔离；手册 `?doc=session.md` |
 | `/lab/csrf/entry` | CSRF 实验：普通表单、JSON 请求头、自定义名称、403 对比与 token 更新；手册 `?doc=csrf.md` |
 | `/lab/type/entry` | Request-Type 示例：普通请求调用 Entry，ajax 请求头调用 ajaxEntry，直接访问前缀方法缺少匹配头返回 405 |
@@ -54,7 +55,7 @@
 - 导航标记当前页，移动菜单支持按钮开关、外部点击与 Escape 关闭。
 - 插件可以按基础、数据、扩展分类，并与关键词搜索组合；结果数通过状态区域播报，支持空结果提示。
 - 「入门」紧随「首页」，展示安装步骤和命名空间控制器示例。
-- 「示例」以 samples 为主线，提供十节源码讲解、章节导航、代码复制与源码链接；数据库章节演示 MySQL 接入和增删改查，当前工作台继续使用 Session。
+- 「示例」以 samples 为主线，提供十节源码讲解、章节导航、代码复制与源码链接；数据库章节演示 MySQL 接入、增删改查与数据库切换和恢复，当前工作台继续使用 Session。
 - 功能特性与调度说明合并在首页，导航不再单列功能页，站内链接直接跳转首页区域。
 - 多语言实验提供 GET 表单，可切换简体、繁体和英文、输入称呼，实际调用 Language::tr() 的 demo 区域并展示 JSON 源文件；无需 JavaScript 即可运行。
 - 插件页的 Route 卡片可跳转到自定义 URL 映射和 HTTP 方法注解；包含 PHP / JSON 配置、复制按钮及真实 GET / POST 验证入口。

@@ -277,6 +277,19 @@ if ($db->useConfig('tasks') !== true) {
     throw new \RuntimeException('Database connection failed');
 }
 PHP],
+            ['label' => 'Db · use() + useDefault()', 'code' => <<<'PHP'
+try {
+    if (!$db->use('information_schema')) {
+        throw new \RuntimeException('Database switch failed');
+    }
+    $current = $db->query('SELECT DATABASE() AS current_database');
+    if ($current === false) throw new \RuntimeException('Query failed');
+} finally {
+    if (!$db->useDefault()) {
+        throw new \RuntimeException('Default database switch failed');
+    }
+}
+PHP],
             ['label' => 'Db · CRUD', 'code' => <<<'PHP'
 $id = $db->insert('sample_task', ['title' => 'Learn SlightPHP', 'done' => 0]);
 if ($id === false) throw new \RuntimeException('Insert failed');
@@ -292,7 +305,7 @@ $deleted = $db->delete('sample_task', ['id' => $id]);
 if ($deleted === false) throw new \RuntimeException('Delete failed');
 PHP],
         ],
-        'notes' => ['sample_database_setup', 'sample_database_binding', 'sample_database_results', 'sample_database_integration'],
+        'notes' => ['sample_database_setup', 'sample_database_switch', 'sample_database_binding', 'sample_database_results', 'sample_database_integration'],
         'sources' => ['plugins/Db.php', 'plugins/Db/PDO.php'],
         'links' => [['/site/main/docs?doc=plugins.md#数据库失败处理', 'sample_read_guide'], ['/site/main/docs?doc=index.html#SlightPHP%5CDb', 'sample_database_api']],
     ],

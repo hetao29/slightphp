@@ -317,6 +317,8 @@ class Db
 	 * @var \SlightPHP\Db\PDO 数据库适配器，初始化后可用。
 	 */
 	private $engine;
+	/** @var string|null 当前连接初始化时配置的默认数据库。 */
+	private $default_database;
 	private $engine_name = "pdo_mysql";
 	private $allow_engines = array(
 		"pdo_mysql",
@@ -382,6 +384,7 @@ class Db
 		}
 		$this->setEngine($params['engine']);
 
+		$this->default_database = null;
 		$this->engine = new \SlightPHP\Db\PDO();
 		$this->engine->init($params);
 		if ($this->engine->connect() === false) {
@@ -392,7 +395,26 @@ class Db
 			}
 			return false;
 		}
+		$this->default_database = (string)($params['database'] ?? "");
 		return true;
+	}
+	/**
+	 * 在当前 MySQL 连接上切换数据库，不重新建立连接。
+	 * @param string $database 数据库名，作为完整标识符转义。
+	 * @return bool 是否切换成功；失败沿用 query 的警告及错误信息。
+	 */
+	public function use($database)
+	{
+		return $this->query("USE `" . str_replace("`", "``", $database) . "`") !== false;
+	}
+	/**
+	 * 切回当前连接初始化时配置的默认数据库，不重新建立连接。
+	 * @return bool 是否切换成功；未成功初始化连接或未配置默认库时为 false。
+	 */
+	public function useDefault()
+	{
+		if ($this->default_database === null || $this->default_database === "") return false;
+		return $this->use($this->default_database);
 	}
 	/**
 	 * 控制下次 select 是否计算总数。新实例默认开启；每次 select 后关闭。

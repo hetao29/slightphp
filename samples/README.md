@@ -1,6 +1,6 @@
 # SlightPHP 官网与交互示例
 
-示例展示 SlightPHP 6.x 当前行为，安装命令使用发布版本 6.7.5，新增 Session 引用读写实验，Csrf 默认使用 Session 启动并保留自定义回调；包含请求类型前缀校验、结构化调度异常、Route 方法注解与 PHP / JSON 路由。模板数据使用 Tpl 实例隔离，控制器入口使用 `Request $request, Response $response`，路径从 `$request->route` 读取。修改说明统一收录在 [6.x 更新记录](../CHANGELOG.md#6x)；升级已有应用请参阅 [6.x 升级与迁移指南](../CHANGELOG.md#6x-升级与迁移指南)，按起始版本和功能模块执行适用步骤。
+示例展示 SlightPHP 6.x 当前行为，安装命令使用发布版本 6.8.0，Db 实验新增数据库切换与默认库恢复；Session 支持引用读写，Csrf 默认使用 Session 启动并保留自定义回调；包含请求类型前缀校验、结构化调度异常、Route 方法注解与 PHP / JSON 路由。模板数据使用 Tpl 实例隔离，控制器入口使用 `Request $request, Response $response`，路径从 `$request->route` 读取。修改说明统一收录在 [6.x 更新记录](../CHANGELOG.md#6x)；升级已有应用请参阅 [6.x 升级与迁移指南](../CHANGELOG.md#6x-升级与迁移指南)，按起始版本和功能模块执行适用步骤。
 
 正式官网为 [https://slightphp.com/](https://slightphp.com/)。自行部署示例站点后，访问部署地址的根路径 `/`，即可浏览框架介绍并体验交互示例。
 
@@ -17,6 +17,7 @@
 - `/widgets/template/context`：独立自动模式片段，展示 raw/escape/default/tr/tostring/version、自定义函数、trim/strtoupper/substr 系统函数、四级混合修饰链、JS/事件的实际运行、默认 {} 与 literal、模板注释、缓存变量更新和错误捕获。
 - `/lab/language/entry`：多语言实验，切换简体、繁体和英文，输入称呼，查看 demo.json 词条、实际翻译与缺失词条回退；[独立使用手册](../docs/language.md)。
 - `/lab/csrf/entry`：CSRF 实验，对比普通表单、JSON 请求、默认/自定义名称、缺失或错误 token，以及更新后旧表单失效；手册位于 `/site/main/docs?doc=csrf.md`。
+- `/lab/plugin/entry/db`：在同一 MySQL 连接上演示 `use('information_schema')`、参数绑定 SELECT、`useDefault()` 与事务回滚；需要启用私有服务配置，手册位于 `/site/main/docs?doc=db.md`。
 - `/lab/plugin/entry/session`：Session 引用读写、提交计数、刷新保留与会话隔离；手册位于 `/site/main/docs?doc=session.md`。
 - `/lab/type/entry`：普通请求调用 `Entry()`，带 `Request-Type: ajax` 时调用 `ajaxEntry()`；示例页可直接发送请求对比 200 与 405。
 - `/widgets/template/card/direct`：可独立访问的模块卡片片段。

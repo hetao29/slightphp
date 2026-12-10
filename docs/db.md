@@ -1,6 +1,6 @@
 # Db 使用手册与示例
 
-运行示例：`/lab/plugin/entry/db`。源码：[PluginController.php](../samples/app/Lab/PluginController.php)。示例使用真实 MySQL，通过绑定参数执行只读 SELECT，并在事务结束时 rollback。没有服务配置时显示配置提示，不返回模拟查询结果。
+运行示例：`/lab/plugin/entry/db`。源码：[PluginController.php](../samples/app/Lab/PluginController.php)。示例使用真实 MySQL，在同一连接上切到 `information_schema`，通过绑定参数执行只读 SELECT，在 `finally` 中切回默认库，并在事务结束时 rollback。没有服务配置时显示配置提示，不返回模拟查询结果。
 
 ## 准备服务
 
@@ -33,6 +33,28 @@ try {
 
 `query()` 对有结果列的查询返回行数组；INSERT / REPLACE 返回最后插入 ID；其他无结果列语句返回受影响行数；失败返回 false。用 `=== false` 区分失败和合法的空数组或 0。
 
+## 切换数据库
+
+6.8.0 起，连接成功后，调用 `use($database)` 切换当前连接使用的数据库：
+
+```php
+try {
+    if (!$db->use('information_schema')) {
+        throw new RuntimeException('Database switch failed');
+    }
+    $rows = $db->query('SELECT DATABASE() AS current_database');
+    if ($rows === false) throw new RuntimeException('Query failed');
+} finally {
+    if (!$db->useDefault()) {
+        throw new RuntimeException('Default database switch failed');
+    }
+}
+```
+
+此方法在当前 MySQL 连接上执行 `USE`，自动转义数据库名，成功返回 `true`，失败返回 `false` 并沿用 `query()` 的警告及错误信息机制，可通过 `$db->error()` 查看错误。目标数据库须已存在且当前账号有访问权限；后续未指定库名的表操作使用切换后的数据库。
+
+`useDefault()` 切回当前连接成功初始化时配置的 `database`，同样返回布尔值并复用当前连接。`use()` 不会改变默认库；再次通过 `init()`、`setConfig()` 或 `useConfig()` 成功初始化连接后，默认库随新配置更新。未成功初始化连接或未配置默认库时，`useDefault()` 返回 `false`，不执行 SQL。
+
 ## 表操作
 
 ```php
@@ -51,4 +73,4 @@ $rows = $db->select('sample_tasks', ['done' => 0], '*', '', 'id DESC');
 
 ## 验证结果
 
-输入包含单引号的消息，结果 example_value 应完整保持原文，calculation 为 2；transaction 显示 rollback。未启用服务时按钮禁用；启用但连接失败时显示失败提示，不显示成功数据或私有配置。
+输入包含单引号的消息，结果 example_value 应完整保持原文，calculation 为 2，current_database 为 `information_schema`；default_restored 为 true，transaction 显示 rollback。结果不输出私有配置中的默认库名。未启用服务时按钮禁用；启用但连接或切库失败时显示失败提示，不显示成功数据或私有配置。

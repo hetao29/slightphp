@@ -8,16 +8,16 @@ SlightPHP 是一个轻量 PHP 框架，按照请求路径加载命名空间控�
 
 Tpl 默认启用上下文自动转义，已移除 `setContextMode()`、`getContextMode()` 及兼容编译分支。模板应传入原始数据，可信 HTML 用末尾 `|raw`；升级前需迁移手工编码、JSON 数据块和动态属性名，见 [6.x 升级与迁移指南](CHANGELOG.md#6x-升级与迁移指南)。
 
-已有应用升级统一参阅 [6.x 升级与迁移指南](CHANGELOG.md#6x-升级与迁移指南)，按起始版本检查控制器签名、模板实例、调度异常、JSON/语言资源、插件类名、Cookie 及默认自动转义。6.0 至 6.7 的修改统一汇总在 [6.x 更新记录](CHANGELOG.md#版本更新记录)。
+已有应用升级统一参阅 [6.x 升级与迁移指南](CHANGELOG.md#6x-升级与迁移指南)，按起始版本检查控制器签名、模板实例、调度异常、JSON/语言资源、插件类名、Cookie 及默认自动转义。6.0 至 6.8 的修改统一汇总在 [6.x 更新记录](CHANGELOG.md#版本更新记录)。
 
 ## 安装
 
 核心需要 PHP 8.0+。插件依赖通过 Composer 的 `suggest` 声明，默认不安装；使用 Db、Redis、Http、Session、Csrf 或 Captcha 时，再按需安装对应扩展或 Composer 包，见[插件依赖](docs/plugins.md#按需安装依赖)。
 
-当前发布版本为 6.7.5，模板支持括号开头的变量表达式（如 `{($name ?? "")}`），沿用上下文自动转义；旧编译缓存会自动重建。用法见 [模板手册](docs/templates.md)，升级见 [6.7.5 修改说明](CHANGELOG.md#675--2026-12-01)。安装命令使用对应的包版本：
+当前发布版本为 6.8.0，Db 新增 `use($database)` 切换数据库和 `useDefault()` 切回默认库，复用当前连接。用法见 [Db 手册](docs/db.md)，升级见 [6.8.0 修改说明](CHANGELOG.md#680--2026-12-10)。安装命令使用对应的包版本：
 
 ```bash
-composer require hetao29/slightphp:^6.7.5
+composer require hetao29/slightphp:^6.8.0
 ```
 
 ## 创建应用

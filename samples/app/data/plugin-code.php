@@ -43,10 +43,17 @@ $db = new Db();
 if (!$db->init($privateConfig)) throw new RuntimeException('Connection failed');
 if (!$db->begin()) throw new RuntimeException('Transaction failed');
 try {
-    $rows = $db->query('SELECT ? AS example_value, 1 + 1 AS calculation', [$message]);
-    if ($rows === false) throw new RuntimeException('Query failed');
+    try {
+        if (!$db->use('information_schema')) throw new RuntimeException('Database switch failed');
+        $rows = $db->query('SELECT ? AS example_value, 1 + 1 AS calculation, DATABASE() AS current_database', [$message]);
+        if ($rows === false) throw new RuntimeException('Query failed');
+    } finally {
+        if (!$db->useDefault()) throw new RuntimeException('Default database switch failed');
+    }
+    $restored = $db->query('SELECT DATABASE() AS current_database');
+    if ($restored === false) throw new RuntimeException('Query failed');
 } finally {
-    $db->rollback(); // 本实验没有表写入
+    if (!$db->rollback()) throw new RuntimeException('Rollback failed'); // 本实验没有表写入
 }
 PHP,
     'redis' => <<<'PHP'

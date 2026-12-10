@@ -285,11 +285,23 @@ class PluginController
         return $this->withWarnings(function () use ($db, $params, $message): array {
             if (!$db->init($params) || !$db->begin()) throw new \RuntimeException('Database unavailable');
             try {
-                $rows = $db->query('SELECT ? AS example_value, 1 + 1 AS calculation', [$message]);
-                if ($rows === false) throw new \RuntimeException('Query failed');
-                return ['sql' => 'SELECT ? AS example_value, 1 + 1 AS calculation', 'parameters' => [$message], 'rows' => $rows, 'transaction' => 'rollback'];
+                try {
+                    if (!$db->use('information_schema')) throw new \RuntimeException('Database switch failed');
+                    $sql = 'SELECT ? AS example_value, 1 + 1 AS calculation, DATABASE() AS current_database';
+                    $rows = $db->query($sql, [$message]);
+                    if ($rows === false || ($rows[0]['current_database'] ?? null) !== 'information_schema') {
+                        throw new \RuntimeException('Query failed');
+                    }
+                } finally {
+                    if (!$db->useDefault()) throw new \RuntimeException('Default database switch failed');
+                }
+                $restored = $db->query('SELECT DATABASE() AS current_database');
+                if ($restored === false || ($restored[0]['current_database'] ?? null) !== (string)$params['database']) {
+                    throw new \RuntimeException('Default database not restored');
+                }
+                return ['sql' => $sql, 'parameters' => [$message], 'rows' => $rows, 'default_restored' => true, 'transaction' => 'rollback'];
             } finally {
-                $db->rollback();
+                if (!$db->rollback()) throw new \RuntimeException('Rollback failed');
             }
         });
     }

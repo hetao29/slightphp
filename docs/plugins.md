@@ -384,7 +384,7 @@ $value = $cache->get('example');
 
 ### 数据库失败处理
 
-当前数据库接口已移除自动重试，并提供查询锁参数。升级旧应用时参阅 [6.x 升级与迁移指南](../CHANGELOG.md#数据库与-redis)。
+当前数据库接口已移除自动重试，并提供查询锁参数。6.8.0 新增 `use($database)` 和 `useDefault()`，用于在当前 MySQL 连接上切换和恢复数据库，成功返回 `true`，失败返回 `false`。默认库取当前连接初始化时配置的 `database`，临时切库不会修改它；完整说明见 [Db 手册](db.md#切换数据库)。升级旧应用时参阅 [6.x 升级与迁移指南](../CHANGELOG.md#数据库与-redis)。
 
 `Db::query($sql, $params = [])` 只执行一次 SQL，失败保留原错误并返回 `false`，框架不自动重连或重试。第三个重试次数参数及重连逻辑已移除；旧调用中的 `query($sql, $params, 1)`、`query($sql, $params, false)` 都应迁移为两个参数。
 
