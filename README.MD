@@ -14,10 +14,10 @@ Tpl 默认启用上下文自动转义，已移除 `setContextMode()`、`getConte
 
 核心需要 PHP 8.0+。插件依赖通过 Composer 的 `suggest` 声明，默认不安装；使用 Db、Redis、Http、Session、Csrf 或 Captcha 时，再按需安装对应扩展或 Composer 包，见[插件依赖](docs/plugins.md#按需安装依赖)。
 
-当前发布版本为 6.8.0，Db 新增 `use($database)` 切换数据库和 `useDefault()` 切回默认库，复用当前连接。用法见 [Db 手册](docs/db.md)，升级见 [6.8.0 修改说明](CHANGELOG.md#680--2026-12-10)。安装命令使用对应的包版本：
+当前发布版本为 6.8.1，Db 新增 `useDb($database)` 切换数据库和 `useDefaultDb()` 切回默认库，成功返回当前实例以支持链式调用，新增 `isDefaultDb()` 判断是否使用默认库；旧名 `use()` / `useDefault()` 保留布尔返回值。用法见 [Db 手册](docs/db.md)，升级见 [6.8.1 修改说明](CHANGELOG.md#681--2026-12-10)。安装命令使用对应的包版本：
 
 ```bash
-composer require hetao29/slightphp:^6.8.0
+composer require hetao29/slightphp:^6.8.1
 ```
 
 ## 创建应用

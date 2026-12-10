@@ -1,10 +1,10 @@
 # 完整示例说明
 
-示例统一展示 SlightPHP 6.x 当前行为，当前发布版本为 6.8.0。Session 实验位于 `/lab/plugin/entry/session`，展示引用读写、跨请求保存和会话隔离，见 [Session 手册](session.md)。6.0 至 6.8 的修改已合并为 [6.x 更新记录](../CHANGELOG.md#6x)，旧应用按[统一迁移指南](../CHANGELOG.md#6x-升级与迁移指南)中的起始版本对照表和模块步骤升级。官网文档页首提供这两个入口。
+示例统一展示 SlightPHP 6.x 当前行为，当前发布版本为 6.8.1。Session 实验位于 `/lab/plugin/entry/session`，展示引用读写、跨请求保存和会话隔离，见 [Session 手册](session.md)。6.0 至 6.8 的修改已合并为 [6.x 更新记录](../CHANGELOG.md#6x)，旧应用按[统一迁移指南](../CHANGELOG.md#6x-升级与迁移指南)中的起始版本对照表和模块步骤升级。官网文档页首提供这两个入口。
 
 启动方法见 [快速开始](getting-started.md)。默认首页为框架介绍官网，详见 [框架官网说明](website.md)。从页脚进入任务工作台后，可按「任务工作台 → 路由实验室 → 插件与环境」体验框架。
 
-官网 `/site/main/examples` 以 samples 源码为主线，分十节讲解目录规划、应用入口、路由映射、Route 方法注解、Request-Type、多语言设置、配置管理、模板组织、表单处理和数据库操作，并提供源码链接与交互验证。数据库章节演示 MySQL 建表、连接配置、Db 增删改查，以及 `use()` / `useDefault()` 切换和恢复数据库；当前工作台仍使用 Session。
+官网 `/site/main/examples` 以 samples 源码为主线，分十节讲解目录规划、应用入口、路由映射、Route 方法注解、Request-Type、多语言设置、配置管理、模板组织、表单处理和数据库操作，并提供源码链接与交互验证。数据库章节演示 MySQL 建表、连接配置、Db 增删改查，以及 `useDb()` / `useDefaultDb()` 切换和恢复数据库、`isDefaultDb()` 检查默认库；当前工作台仍使用 Session。
 
 ## 示例功能
 
@@ -90,4 +90,4 @@ samples 仅包含官网与当前可运行的任务、路由、配置、JSON、�
 
 所有 POST 实验由 Route 校验 CSRF，提交结果后 303 跳转；Request JSON 返回独立 JSON 响应。日志和错误实验使用临时文件并清理，验证码在 Session 中一次性校验。Db / Redis 必须在私有的 `samples/config/services.local.json` 中配置服务并启用，配置模板为 `samples/config/services.example.json`；也支持环境变量 `SLIGHTPHP_SAMPLE_SERVICES` 指向私有文件。未准备好依赖或配置时显示提示。Http 默认访问固定 httpbin 服务，网络失败会提示错误。
 
-Db 实验 `/lab/plugin/entry/db` 在同一 MySQL 连接上切到 `information_schema`，执行带绑定参数的只读 SELECT，再用 `useDefault()` 恢复配置的默认库并回滚事务。结果中的 current_database 为 `information_schema`、default_restored 为 true，不显示私有默认库名；无需额外创建数据库，详见 [Db 手册](db.md)。
+Db 实验 `/lab/plugin/entry/db` 在同一 MySQL 连接上切到 `information_schema`，执行带绑定参数的只读 SELECT，再用 `useDefaultDb()` 恢复配置的默认库，通过 `isDefaultDb()` 验证后回滚事务。结果中的 current_database 为 `information_schema`、default_restored 为 true，不显示私有默认库名；无需额外创建数据库，详见 [Db 手册](db.md)。

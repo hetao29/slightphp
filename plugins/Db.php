@@ -319,6 +319,8 @@ class Db
 	private $engine;
 	/** @var string|null 当前连接初始化时配置的默认数据库。 */
 	private $default_database;
+	/** @var string|null 最近一次成功初始化或通过 useDb() 切换的数据库名。 */
+	private $current_database;
 	private $engine_name = "pdo_mysql";
 	private $allow_engines = array(
 		"pdo_mysql",
@@ -385,6 +387,7 @@ class Db
 		$this->setEngine($params['engine']);
 
 		$this->default_database = null;
+		$this->current_database = null;
 		$this->engine = new \SlightPHP\Db\PDO();
 		$this->engine->init($params);
 		if ($this->engine->connect() === false) {
@@ -396,25 +399,55 @@ class Db
 			return false;
 		}
 		$this->default_database = (string)($params['database'] ?? "");
+		$this->current_database = $this->default_database;
 		return true;
 	}
 	/**
-	 * 在当前 MySQL 连接上切换数据库，不重新建立连接。
+	 * 在当前 MySQL 连接上切换数据库；成功返回当前实例，可用于链式调用。
 	 * @param string $database 数据库名，作为完整标识符转义。
-	 * @return bool 是否切换成功；失败沿用 query 的警告及错误信息。
+	 * @return $this|false 当前实例；失败沿用 query 的警告及错误信息。
+	 */
+	public function useDb($database)
+	{
+		if ($this->query("USE `" . str_replace("`", "``", $database) . "`") === false) return false;
+		$this->current_database = (string)$database;
+		return $this;
+	}
+	/**
+	 * 切回当前连接初始化时配置的默认数据库；成功返回当前实例，不重新建立连接。
+	 * @return $this|false 当前实例；未成功初始化、未配置默认库或切换失败时为 false。
+	 */
+	public function useDefaultDb()
+	{
+		if ($this->default_database === null || $this->default_database === "") return false;
+		return $this->useDb($this->default_database);
+	}
+	/**
+	 * 按类内记录判断当前是否使用默认库，不执行 SQL。
+	 * 库名按传入名称严格比较；通过 query() 或 execute() 直接执行 USE 不更新记录。
+	 * @return bool 当前使用默认库时为 true，其余情况为 false。
+	 */
+	public function isDefaultDb()
+	{
+		if ($this->default_database === null || $this->default_database === "") return false;
+		return $this->current_database === $this->default_database;
+	}
+	/**
+	 * useDb() 的兼容别名，保留原来的布尔返回值。
+	 * @param string $database 数据库名，作为完整标识符转义。
+	 * @return bool 是否切换成功。
 	 */
 	public function use($database)
 	{
-		return $this->query("USE `" . str_replace("`", "``", $database) . "`") !== false;
+		return $this->useDb($database) !== false;
 	}
 	/**
-	 * 切回当前连接初始化时配置的默认数据库，不重新建立连接。
+	 * useDefaultDb() 的兼容别名，保留原来的布尔返回值。
 	 * @return bool 是否切换成功；未成功初始化连接或未配置默认库时为 false。
 	 */
 	public function useDefault()
 	{
-		if ($this->default_database === null || $this->default_database === "") return false;
-		return $this->use($this->default_database);
+		return $this->useDefaultDb() !== false;
 	}
 	/**
 	 * 控制下次 select 是否计算总数。新实例默认开启；每次 select 后关闭。

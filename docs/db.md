@@ -35,25 +35,34 @@ try {
 
 ## 切换数据库
 
-6.8.0 起，连接成功后，调用 `use($database)` 切换当前连接使用的数据库：
+6.8.1 起，连接成功后，调用 `useDb($database)` 切换当前连接使用的数据库：
 
 ```php
 try {
-    if (!$db->use('information_schema')) {
+    $selected = $db->useDb('information_schema');
+    if ($selected === false) {
         throw new RuntimeException('Database switch failed');
     }
-    $rows = $db->query('SELECT DATABASE() AS current_database');
+    $rows = $selected->query('SELECT DATABASE() AS current_database');
     if ($rows === false) throw new RuntimeException('Query failed');
 } finally {
-    if (!$db->useDefault()) {
+    if (!$db->useDefaultDb()) {
         throw new RuntimeException('Default database switch failed');
     }
 }
 ```
 
-此方法在当前 MySQL 连接上执行 `USE`，自动转义数据库名，成功返回 `true`，失败返回 `false` 并沿用 `query()` 的警告及错误信息机制，可通过 `$db->error()` 查看错误。目标数据库须已存在且当前账号有访问权限；后续未指定库名的表操作使用切换后的数据库。
+此方法在当前 MySQL 连接上执行 `USE`，自动转义数据库名，成功返回当前实例 `$this`，支持链式调用；失败返回 `false` 并沿用 `query()` 的警告及错误信息机制，可通过 `$db->error()` 查看错误。目标数据库须已存在且当前账号有访问权限；后续未指定库名的表操作使用切换后的数据库。
 
-`useDefault()` 切回当前连接成功初始化时配置的 `database`，同样返回布尔值并复用当前连接。`use()` 不会改变默认库；再次通过 `init()`、`setConfig()` 或 `useConfig()` 成功初始化连接后，默认库随新配置更新。未成功初始化连接或未配置默认库时，`useDefault()` 返回 `false`，不执行 SQL。
+`useDefaultDb()` 切回当前连接成功初始化时配置的 `database`，同样成功返回 `$this`、失败返回 `false`，并复用当前连接。`useDb()` 不会改变默认库；再次通过 `init()`、`setConfig()` 或 `useConfig()` 成功初始化连接后，默认库随新配置更新。未成功初始化连接或未配置默认库时，`useDefaultDb()` 返回 `false`，不执行 SQL。
+
+`isDefaultDb()` 只比较类内记录的当前库名和默认库名，返回布尔值，不执行 SQL。成功初始化时记录默认库；`useDb()`、`useDefaultDb()` 及其旧名别名仅在切换成功后更新当前库记录，切换失败保持原值。未成功初始化或未配置默认库时返回 `false`。
+
+库名按配置或调用时传入的名称严格比较，大小写不同视为不同名称，不采用 MySQL 返回的规范化名称。请统一使用 `useDb()` / `useDefaultDb()` 切库；通过 `query()` 或 `execute()` 直接执行 `USE` 不会更新记录，此时 `isDefaultDb()` 不反映实际连接状态。
+
+PHP 对象直接 `return $this` 即可返回同一实例，无需引用返回 `&`。切换可能失败，连续调用前应检查返回值，如上例所示。
+
+旧方法 `use($database)`、`useDefault()` 保留为兼容别名，分别委托给 `useDb()`、`useDefaultDb()`，继续返回 `true` / `false`；旧代码的严格布尔判断仍可使用。
 
 ## 表操作
 
