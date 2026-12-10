@@ -1,6 +1,6 @@
 # SlightPHP 6.x 框架使用文档
 
-当前发布版本为 **6.8.1**，Db 新增 `useDb($database)` 切换数据库和 `useDefaultDb()` 切回默认库，成功返回当前实例以支持链式调用，失败返回 `false`；新增 `isDefaultDb()` 检查默认库，旧名 `use()` / `useDefault()` 保留布尔返回值。修改说明见 [6.8.1](../CHANGELOG.md#681--2026-12-10)，用法见 [Db 手册](db.md)。
+当前发布版本为 **6.8.2**，Db 新增 `withDb($database, $callback)`，在当前连接上执行同步切库回调，退出时恢复默认库；恢复失败会停用该实例，事务由调用方管理。修改说明见 [6.8.2](../CHANGELOG.md#682--2026-12-10)，用法见 [Db 手册](db.md)。
 
 6.x 提供 Session CSRF 防护，通过 Route 的 `csrf` 参数启用，支持自定义字段/请求头、`tokenInput()`、`tokenMeta()` 及公共配置。samples 提供三种表单写法与 Ajax、token 更新实验；接入见 [CSRF 使用手册](csrf.md)。
 

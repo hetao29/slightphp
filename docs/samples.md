@@ -1,6 +1,6 @@
 # 完整示例说明
 
-示例统一展示 SlightPHP 6.x 当前行为，当前发布版本为 6.8.1。Session 实验位于 `/lab/plugin/entry/session`，展示引用读写、跨请求保存和会话隔离，见 [Session 手册](session.md)。6.0 至 6.8 的修改已合并为 [6.x 更新记录](../CHANGELOG.md#6x)，旧应用按[统一迁移指南](../CHANGELOG.md#6x-升级与迁移指南)中的起始版本对照表和模块步骤升级。官网文档页首提供这两个入口。
+示例统一展示 SlightPHP 6.x 当前行为，当前发布版本为 6.8.2。Session 实验位于 `/lab/plugin/entry/session`，展示引用读写、跨请求保存和会话隔离，见 [Session 手册](session.md)。6.0 至 6.8 的修改已合并为 [6.x 更新记录](../CHANGELOG.md#6x)，旧应用按[统一迁移指南](../CHANGELOG.md#6x-升级与迁移指南)中的起始版本对照表和模块步骤升级。官网文档页首提供这两个入口。
 
 启动方法见 [快速开始](getting-started.md)。默认首页为框架介绍官网，详见 [框架官网说明](website.md)。从页脚进入任务工作台后，可按「任务工作台 → 路由实验室 → 插件与环境」体验框架。
 
