@@ -384,7 +384,7 @@ $value = $cache->get('example');
 
 ### 数据库失败处理
 
-通过 `withDb($database, $callback)` 在当前连接上临时切库，退出时显式恢复默认库。使用 `withTransaction($callback)` 管理事务，回调返回 `false` 或抛出异常时回滚。事务回调中可顺序切库，禁止嵌套切库或嵌套事务。6.9.1 恢复[手动事务](db.md#手动事务)接口，在这两种回调内调用 `begin()`、`commit()` 或 `rollback()` 会抛出 `LogicException`。还原或回滚失败时须丢弃连接。详见 [Db 手册](db.md#回调切库) 和[迁移说明](../CHANGELOG.md#数据库切换与默认库)。
+通过 `withDb($database, $callback)` 在当前连接上临时切库，退出时显式恢复默认库。使用 `withTransaction($callback)` 管理事务，回调返回 `false` 或抛出异常时回滚。事务回调中可顺序切库，禁止嵌套切库或嵌套事务。6.9.1 恢复[手动事务](db.md#手动事务)接口，在这两种回调内调用 `begin()`、`commit()` 或 `rollback()` 会抛出 `LogicException`。还原或回滚失败时须丢弃连接。6.9.2 起，连接工厂可通过 [`isBroken()`](db.md#连接复用) 查询实例是否已停用。详见 [Db 手册](db.md#回调切库) 和[迁移说明](../CHANGELOG.md#数据库切换与默认库)。
 
 `Db::query($sql, $params = [])` 只执行一次 SQL，失败保留原错误并返回 `false`，框架不自动重连或重试。第三个重试次数参数及重连逻辑已移除；旧调用中的 `query($sql, $params, 1)`、`query($sql, $params, false)` 都应迁移为两个参数。
 

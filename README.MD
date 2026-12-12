@@ -14,10 +14,10 @@ Tpl 默认启用上下文自动转义，已移除 `setContextMode()`、`getConte
 
 核心需要 PHP 8.0+。插件依赖通过 Composer 的 `suggest` 声明，默认不安装；使用 Db、Redis、Http、Session、Csrf 或 Captcha 时，再按需安装对应扩展或 Composer 包，见[插件依赖](docs/plugins.md#按需安装依赖)。
 
-当前发布版本为 6.9.1，Db 恢复手动事务方法 `begin()`、`commit()` 和 `rollback()`。这三个方法只能在 `withDb()` 和 `withTransaction()` 回调外调用。用法见 [Db 手册](docs/db.md)，升级见 [6.9.1 修改说明](CHANGELOG.md#691--2026-12-12)。安装命令使用对应的包版本：
+当前发布版本为 6.9.2，新增 `Db::isBroken()`，供连接工厂判断实例是否已因默认库还原失败或事务回调回滚失败而停用。用法见 [Db 手册](docs/db.md)，升级见 [6.9.2 修改说明](CHANGELOG.md#692--2026-12-12)。安装命令使用对应的包版本：
 
 ```bash
-composer require hetao29/slightphp:^6.9.1
+composer require hetao29/slightphp:^6.9.2
 ```
 
 ## 创建应用

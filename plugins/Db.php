@@ -460,6 +460,14 @@ class Db
 			}
 		}
 	}
+	/**
+	 * 判断实例是否已因默认库还原失败或事务回调回滚失败而停用。
+	 * 仅读取本地状态，不探测网络或执行 SQL。返回 true 时连接工厂应丢弃该实例。
+	 */
+	public function isBroken(): bool
+	{
+		return $this->connection_broken;
+	}
 	private function assertDatabaseUsable()
 	{
 		if ($this->connection_broken) {
