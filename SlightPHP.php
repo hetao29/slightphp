@@ -2,7 +2,7 @@
 
 /**
  * SlightPHP
- * @version 6.9.0
+ * @version 6.9.1
  * @link https://slightphp.com/
  * @copyright Copyright (c) 2026 SlightPHP
  * @license MIT

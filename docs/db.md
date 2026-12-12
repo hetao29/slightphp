@@ -2,7 +2,7 @@
 
 运行示例：`/lab/plugin/entry/db`。源码：[PluginController.php](../samples/app/Lab/PluginController.php)。示例使用真实 MySQL，通过 `withDb()` 在同一连接上切到 `information_schema`，执行绑定参数的只读 SELECT，再自动还原默认库。事务回调返回 `false` 触发回滚，随后用 `SELECT DATABASE()` 验证还原结果。没有服务配置时显示配置提示，不返回模拟查询结果。
 
-6.9.0 起仅通过 `withDb()` 切库、`withTransaction()` 管理事务。旧应用请参阅[迁移说明](../CHANGELOG.md#数据库切换与默认库)。
+切库使用 `withDb()`。事务可使用 `withTransaction()`，也可使用 6.9.1 恢复的[手动事务](#手动事务)接口。旧应用请参阅[迁移说明](../CHANGELOG.md#数据库切换与默认库)。
 
 ## 准备服务
 
@@ -48,6 +48,14 @@ $affected = $db->withTransaction(static function ($db) use ($id, $changes, $tags
 - 提交返回 false 时抛出 RuntimeException。提交异常后也会尝试回滚，但无法据此判断服务端是否已提交。框架不自动重试，调用方应按原业务标识核对。回滚失败时实例停用，调用方须丢弃连接。
 - 回调只同步使用传入的连接。不允许嵌套事务、手动提交或回滚、重新建连。不要绕过接口执行事务控制 SQL、隐式提交的 DDL 或延迟执行的生成器。通知和缓存失效在确认提交后再处理。
 
+### 手动事务
+
+使用 `begin()` 开启事务，由调用方检查每步结果并执行 `commit()` 或 `rollback()`。三个方法返回布尔值，驱动异常会原样传出。
+
+手动事务中可顺序调用 `withDb()`，每次还原默认库后再由外层决定是否提交。若还原失败，外层仍可回滚，但必须丢弃该连接。
+
+在 `withTransaction()` 或 `withDb()` 回调内调用 `begin()`、`commit()`、`rollback()` 均会抛出 `LogicException`，即使通过同一实例的其他变量调用也一样。使用 `withTransaction()` 时，回调可返回 `false` 或抛出异常来触发回滚。
+
 ## 切换数据库
 
 ### 回调切库
@@ -65,7 +73,7 @@ if ($rows === false) throw new RuntimeException('Query failed');
 - 必须先成功连接并配置非空的 `database`。未配置默认库时可以执行普通事务，但调用 `withDb()` 会抛出 `LogicException`。
 - 每次退出都显式执行 `USE` 还原默认库，即使切库时报错、回调提前返回或抛出异常。切库失败时不执行回调。还原成功后原样返回回调结果或传播原异常。
 - 还原失败会抛出 `RuntimeException` 并永久停用该实例，调用方须丢弃连接。若回调也抛出异常，`getPrevious()` 保留回调异常。
-- 不能嵌套 `withDb()`，也不能在其回调中开启事务或重建连接。`Db` 实例不可克隆。请同步使用回调参数，不要并发共享连接，也不要通过原始 SQL 执行 `USE` 或事务控制命令。框架不解析任意 SQL 来管理这些操作。
+- 不能嵌套 `withDb()`，也不能在其回调中管理事务或重建连接。`Db` 实例不可克隆。请同步使用回调参数，不要并发共享连接，也不要通过原始 SQL 执行 `USE` 或事务控制命令。框架不解析任意 SQL 来管理这些操作。
 
 ### 事务内切库
 

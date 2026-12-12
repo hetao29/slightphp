@@ -419,7 +419,7 @@ class Db
 	 * @param string $database 可信目标库名。
 	 * @param callable $callback 接收当前 \SlightPHP\Db 实例。
 	 * @return mixed 还原成功后原样返回回调结果，包括 false、null 和零值。
-	 * @throws \LogicException 未配置默认库、嵌套切库或回调内尝试重建连接、开启事务。
+	 * @throws \LogicException 未配置默认库、嵌套切库或回调内尝试重建连接、管理事务。
 	 * @throws \RuntimeException 切库或还原失败。还原失败时必须丢弃连接。
 	 * @throws \Throwable 回调异常在成功还原后原样传播。
 	 */
@@ -468,9 +468,13 @@ class Db
 	}
 	private function assertCanManageConnection()
 	{
+		$this->assertOutsideCallbacks();
 		$this->assertDatabaseUsable();
+	}
+	private function assertOutsideCallbacks()
+	{
 		if ($this->database_scope_active || $this->transaction_callback_active) {
-			throw new \LogicException('Cannot reconnect or start a transaction inside withDb or withTransaction');
+			throw new \LogicException('Cannot reconnect or manage transactions inside withDb or withTransaction');
 		}
 	}
 	/**
@@ -815,11 +819,41 @@ class Db
 		return $this->engine->exec($sql);
 	}
 	/**
+	 * 手动开启事务，仅限在 withDb 和 withTransaction 回调外调用。
+	 * @return bool 是否成功开始事务。
+	 * @throws \LogicException 在回调内调用。
+	 */
+	public function begin()
+	{
+		$this->assertCanManageConnection();
+		return $this->engine?->begin() ?? false;
+	}
+	/**
+	 * 手动提交事务，仅限在 withDb 和 withTransaction 回调外调用。
+	 * @return bool 是否成功提交事务。
+	 * @throws \LogicException 在回调内调用。
+	 */
+	public function commit()
+	{
+		$this->assertCanManageConnection();
+		return $this->engine?->commit() ?? false;
+	}
+	/**
+	 * 手动回滚事务。即使 withDb 还原失败，外层仍可回滚后丢弃连接。
+	 * @return bool 是否成功回滚事务。
+	 * @throws \LogicException 在 withDb 或 withTransaction 回调内调用。
+	 */
+	public function rollback()
+	{
+		$this->assertOutsideCallbacks();
+		return $this->engine?->rollback() ?? false;
+	}
+	/**
 	 * 在原连接上执行一次同步事务。回调返回 false 或抛出异常时回滚，否则提交。
 	 * 回调中可顺序调用 withDb()，每次退出都恢复默认库。
 	 * @param callable $callback 接收当前 \SlightPHP\Db 实例。
 	 * @return mixed 开始失败或回调返回 false 且回滚成功时返回 false，提交成功后原样返回回调结果。
-	 * @throws \LogicException 嵌套事务、在 withDb 内开启事务或回调内重建连接。
+	 * @throws \LogicException 在 withDb 或 withTransaction 回调内尝试管理事务或重建连接。
 	 * @throws \RuntimeException 提交返回 false、还原或回滚失败。还原或回滚失败后必须丢弃连接。
 	 * @throws \Throwable 驱动或回调异常在清理成功后原样传播。
 	 */

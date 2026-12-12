@@ -1,6 +1,6 @@
 # SlightPHP 6.x 框架使用文档
 
-当前发布版本为 **6.9.0**，Db 仅保留 `withDb()` 切库和 `withTransaction()` 管理事务。升级前须迁移手动切库和事务控制调用。修改说明见 [6.9.0](../CHANGELOG.md#690--2026-12-12)，用法见 [Db 手册](db.md)。
+当前发布版本为 **6.9.1**，Db 恢复手动事务方法 `begin()`、`commit()` 和 `rollback()`。这三个方法只能在 `withDb()` 和 `withTransaction()` 回调外调用。修改说明见 [6.9.1](../CHANGELOG.md#691--2026-12-12)，用法见 [Db 手册](db.md)。
 
 6.x 提供 Session CSRF 防护，通过 Route 的 `csrf` 参数启用，支持自定义字段/请求头、`tokenInput()`、`tokenMeta()` 及公共配置。samples 提供三种表单写法与 Ajax、token 更新实验；接入见 [CSRF 使用手册](csrf.md)。
 

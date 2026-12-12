@@ -12,6 +12,11 @@
 <a id="68-迁移指南"></a>
 <a id="69-迁移指南"></a>
 
+## 6.9.1 — 2026-12-12
+
+- 恢复 `SlightPHP\Db` 的手动事务方法 `begin()`、`commit()` 和 `rollback()`。在 `withTransaction()` 或 `withDb()` 回调内调用这三个方法会抛出 `LogicException`。
+- 手动事务可在外层调用 `withDb()`。若默认库还原失败，外层仍可回滚，随后须丢弃该连接。切库继续使用 `withDb()`，详见[手动事务](docs/db.md#手动事务)。
+
 ## 6.9.0 — 2026-12-12
 
 - `SlightPHP\Db` 新增 `withTransaction($callback)`。回调返回 `false` 或抛出异常时回滚，其他返回值触发提交。事务中可顺序使用 `withDb()`，每次退出都显式恢复默认库。
@@ -63,14 +68,15 @@
 
 ## 6.x 升级与迁移指南
 
-本文统一说明从旧版升级到当前 **6.9.0** 的最终改法，按模块执行，无需先逐个安装中间版本。每节标明相关变更首次引入的版本；已完成的步骤可以跳过。6.6 的可选自动转义已被 6.7 的默认行为取代，当前代码不要再调用模式接口。本次发布见 [6.9.0 修改说明](#690--2026-12-12)，此前修改汇总见[版本更新记录](#版本更新记录)。
+本文统一说明从旧版升级到当前 **6.9.1** 的最终改法，按模块执行，无需先逐个安装中间版本。每节标明相关变更首次引入的版本；已完成的步骤可以跳过。6.6 的可选自动转义已被 6.7 的默认行为取代，当前代码不要再调用模式接口。本次发布见 [6.9.1 修改说明](#691--2026-12-12)，此前修改汇总见[版本更新记录](#版本更新记录)。
 
 | 当前应用版本 | 需要重点检查的迁移 |
 | --- | --- |
-| 6.8.2 | 保留 `withDb()`，将手动切库和事务控制改为[回调接口](#数据库切换与默认库)，移除默认库状态查询和连接克隆 |
-| 6.8.1 | 将 `useDb()` / `useDefaultDb()` 改为 `withDb()`，事务改为 `withTransaction()` |
-| 6.8.0 | 将旧名 `use()` / `useDefault()` 改为 `withDb()`，事务改为 `withTransaction()` |
-| 6.7.5 | 将手动事务改为 `withTransaction()`，需要临时切库时使用 `withDb()` |
+| 6.9.0 | 现有回调调用无需修改。恢复的[手动事务方法](docs/db.md#手动事务)仅可在两个回调外使用 |
+| 6.8.2 | 保留 `withDb()` 和外层手动事务，将手动切库改为[回调切库](#数据库切换与默认库)，移除默认库状态查询和连接克隆 |
+| 6.8.1 | 将 `useDb()` / `useDefaultDb()` 改为 `withDb()`，移除 `isDefaultDb()` 调用 |
+| 6.8.0 | 将旧名 `use()` / `useDefault()` 改为 `withDb()` |
+| 6.7.5 | 可保留手动事务，需要临时切库时使用 `withDb()` |
 | 6.7.4 | 编译缓存由 v10 自动重建为 v11，确保编译目录可写；可使用括号开头的变量表达式 |
 | 6.7.3 | Csrf 默认使用 Session 启动，核对名称、Cookie 与 `nocache` 缓存策略；已有 `sessionHandler` 回调继续可用 |
 | 6.7.2 | 完成 Session 接入迁移；可使用 `Csrf::tokenMeta()` 输出 meta 标签供 Ajax 读取 |
@@ -100,7 +106,7 @@
 当前核心要求 PHP 8.0+。插件依赖通过 Composer 的 `suggest` 声明，应用应按实际使用将扩展或包加入自己的依赖：Db 使用 PDO 及相应驱动，Redis 使用 phpredis，Http 使用 Guzzle，Captcha 使用 Gregwar Captcha、GD、mbstring、fileinfo 和活动会话，Session 与 Csrf 使用 `ext-session`。Sentinel 模式需要 phpredis 6.0+，详见[按需安装依赖](docs/plugins.md#按需安装依赖)。
 
 ```bash
-composer require hetao29/slightphp:^6.9.0
+composer require hetao29/slightphp:^6.9.1
 ```
 
 入口统一加载 `vendor/autoload.php`，Request/Response 和插件通过 Composer PSR-4 按需加载；仅手动引入 `SlightPHP.php` 不足以支持当前调度。删除旧的 `plugins/S*.php` 手动引用以及 `SLIGHTPHP_PLUGINS_DIR`、旧辅助函数文件的依赖，更新部署包中的自动加载文件。
@@ -641,13 +647,14 @@ try {
 
 #### 数据库切换与默认库
 
-涉及版本：6.8.0、6.8.1、6.8.2、6.9.0。
+涉及版本：6.8.0、6.8.1、6.8.2、6.9.0、6.9.1。
 
-6.9.0 起，`SlightPHP\Db` 的切库与事务管理仅提供回调接口。升级前检查业务代码、子类和封装层：
+6.9.1 支持回调事务和手动事务，切库统一使用 `withDb()`。升级前请检查业务代码、子类和封装层。
 
 - 将 `useDb()`、`useDefaultDb()` 及旧名 `use()`、`useDefault()` 改为 `withDb($database, $callback)`。切库前须配置默认库。旧切库方法的子类重写不再生效，应用应在调用 `withDb()` 前校验目标库。
 - 删除 `isDefaultDb()` 调用。每次退出 `withDb()` 都会显式恢复默认库，需要核实时可查询 `SELECT DATABASE()`。禁止克隆 `Db` 实例。
-- 将 `begin()`、`commit()`、`rollback()` 改为外层 `withTransaction($callback)`。回调严格返回 `false` 或抛异常时回滚，返回 `0`、空数组或 `null` 都会尝试提交。检查每步结果，确保失败能传递到外层。
+- 6.9.1 恢复 `begin()`、`commit()`、`rollback()`。手动事务可包裹 `withDb()`，但在 `withDb()` 或 `withTransaction()` 回调内调用这三个方法会抛出 `LogicException`。
+- 采用 `withTransaction($callback)` 时，回调严格返回 `false` 或抛异常时回滚，返回 `0`、空数组或 `null` 都会尝试提交。检查每步结果，确保失败能传递到外层。
 - 不允许嵌套事务或嵌套切库。还原或回滚失败时必须丢弃连接。提交失败后即使尝试回滚，仍需核对服务端结果，避免重复写入。见 [Db 手册](docs/db.md#事务内切库)。
 
 <a id="63-621移除自动重试"></a>
@@ -831,7 +838,7 @@ samples 当前均默认自动转义，模板实验为 `/lab/template/entry`、`/
 
 ### 6.x
 
-合并 6.0 至 6.9.0 的修改，按模块说明当前行为；重复记录合并，已被替代的中间行为以最终实现为准。升级步骤见 [6.x 升级与迁移指南](#6x-升级与迁移指南)。
+合并 6.0 至 6.9.1 的修改，按模块说明当前行为；重复记录合并，已被替代的中间行为以最终实现为准。升级步骤见 [6.x 升级与迁移指南](#6x-升级与迁移指南)。
 
 #### 核心调度与请求响应
 
@@ -885,8 +892,9 @@ samples 当前均默认自动转义，模板实验为 `/lab/template/entry`、`/
 
 #### 数据库与 Redis
 
+- 6.9.1 恢复 `Db::begin()`、`commit()` 和 `rollback()`，仅允许在 `withTransaction()` 和 `withDb()` 回调外手动管理事务。
 - 6.9.0 新增 `Db::withTransaction()`，可在事务回调中顺序调用 6.8.2 引入的 `withDb()`。每次切库结束后恢复默认库，遇到还原或回滚失败时停用连接并抛出异常。
-- 6.9.0 移除手动事务接口、6.8.0 和 6.8.1 引入的手动切库方法及默认库状态查询，禁止克隆 `Db`。见[数据库迁移说明](#数据库切换与默认库)。
+- 6.9.0 移除 6.8.0 和 6.8.1 引入的手动切库方法及默认库状态查询，禁止克隆 `Db`。见[数据库迁移说明](#数据库切换与默认库)。
 - 数据库操作统一由 `SlightPHP\Db` 提供，内部结果类及适配器分别改为 `SlightPHP\Db\Data` / `SlightPHP\Db\PDO`，文件位于 `plugins/Db/`；COUNT 继续读取第一行，旧类名不提供别名。
 - `Db::query()` 移除第三个 `$retry` 参数及自动重连、重试。查询失败保留错误、触发 `E_USER_WARNING` 并返回 false；应用处理失败结果和事务恢复。PDO 适配器删除 `$connectionError`，通过 `errno()` / `error()` 读取 SQLSTATE 及原始建连错误，重新连接重置旧状态。
 - `select()` 新增末尾 `$for`，`selectOne()` 新增末尾 `$hits` / `$for`；仅精确大写 `UPDATE` / `SHARE` 在主查询 LIMIT 后追加锁子句，COUNT 不加锁。事务、连接及数据库语法支持由应用负责。
