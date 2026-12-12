@@ -283,25 +283,21 @@ class PluginController
         $params = $this->services()['db'];
         unset($params['enabled']);
         return $this->withWarnings(function () use ($db, $params, $message): array {
-            if (!$db->init($params) || !$db->begin()) throw new \RuntimeException('Database unavailable');
-            try {
-                try {
-                    if (!$db->useDb('information_schema')) throw new \RuntimeException('Database switch failed');
-                    $sql = 'SELECT ? AS example_value, 1 + 1 AS calculation, DATABASE() AS current_database';
-                    $rows = $db->query($sql, [$message]);
-                    if ($rows === false || ($rows[0]['current_database'] ?? null) !== 'information_schema') {
-                        throw new \RuntimeException('Query failed');
-                    }
-                } finally {
-                    if (!$db->useDefaultDb()) throw new \RuntimeException('Default database switch failed');
-                }
-                if (!$db->isDefaultDb()) {
-                    throw new \RuntimeException('Default database not restored');
-                }
-                return ['sql' => $sql, 'parameters' => [$message], 'rows' => $rows, 'default_restored' => true, 'transaction' => 'rollback'];
-            } finally {
-                if (!$db->rollback()) throw new \RuntimeException('Rollback failed');
+            if (!$db->init($params)) throw new \RuntimeException('Database unavailable');
+            $sql = 'SELECT ? AS example_value, 1 + 1 AS calculation, DATABASE() AS current_database';
+            $rows = null;
+            $db->withTransaction(static function ($tx) use ($sql, $message, &$rows) {
+                $rows = $tx->withDb('information_schema', static fn($scoped) => $scoped->query($sql, [$message]));
+                return false; // 只读实验，演示回滚。
+            });
+            if (($rows[0]['current_database'] ?? null) !== 'information_schema') {
+                throw new \RuntimeException('Database query failed');
             }
+            $current = $db->query('SELECT DATABASE() AS current_database');
+            if (($current[0]['current_database'] ?? null) !== $params['database']) {
+                throw new \RuntimeException('Default database not restored');
+            }
+            return ['sql' => $sql, 'parameters' => [$message], 'rows' => $rows, 'default_restored' => true, 'transaction' => 'rollback'];
         });
     }
 

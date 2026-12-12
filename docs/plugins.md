@@ -384,9 +384,7 @@ $value = $cache->get('example');
 
 ### 数据库失败处理
 
-6.8.2 新增 `withDb($database, $callback)`，在当前连接上执行同步切库回调，退出时显式恢复默认库；恢复失败会停用该实例，外层仍可回滚后丢弃连接。该方法不管理事务，拒绝嵌套调用及回调内通过框架方法重建连接或管理事务；契约与限制见 [回调切库](db.md#回调切库)。
-
-当前数据库接口已移除自动重试，并提供查询锁参数。6.8.1 新增 `useDb($database)` 和 `useDefaultDb()`，用于在当前 MySQL 连接上切换和恢复数据库，成功返回当前实例 `$this`，失败返回 `false`，支持检查成功后的链式调用。`isDefaultDb()` 按类内记录的库名严格比较并返回布尔值，不执行 SQL；直接通过原始 SQL 切库不会更新记录；旧名 `use()` / `useDefault()` 保留布尔返回值。默认库取当前连接初始化时配置的 `database`，临时切库不会修改它；完整说明见 [Db 手册](db.md#切换数据库)。升级旧应用时参阅 [6.x 升级与迁移指南](../CHANGELOG.md#数据库与-redis)。
+6.9.0 起通过 `withDb($database, $callback)` 在当前连接上临时切库，退出时显式恢复默认库。使用 `withTransaction($callback)` 管理事务，回调返回 `false` 或抛出异常时回滚。事务回调中可顺序切库，禁止嵌套切库或嵌套事务。还原或回滚失败时须丢弃连接。详见 [Db 手册](db.md#回调切库) 和[迁移说明](../CHANGELOG.md#数据库切换与默认库)。
 
 `Db::query($sql, $params = [])` 只执行一次 SQL，失败保留原错误并返回 `false`，框架不自动重连或重试。第三个重试次数参数及重连逻辑已移除；旧调用中的 `query($sql, $params, 1)`、`query($sql, $params, false)` 都应迁移为两个参数。
 
@@ -395,8 +393,9 @@ $value = $cache->get('example');
 `select` 和 `selectOne` 的参数顺序均为 `table, condition, item, groupby, orderby, leftjoin, hits, for`。`selectOne` 将末尾默认空字符串的 `$hits`、`$for` 原样传给 `select`；优化器提示仍由可信调用方提供。仅 `$for === 'UPDATE'` 或 `$for === 'SHARE'` 时，在主查询排序及 LIMIT 后分别追加 `FOR UPDATE` 或 `FOR SHARE`，COUNT 查询不追加锁子句，其他值不作为 SQL 拼接。调用方须在同一连接开启并结束事务；多条锁查询可关闭计数，单条查询继续限定1条并关闭计数。
 
 ```php
-$db->begin();
-$row = $db->selectOne('t_invoice', ['pk_invoice' => $id], hits: '', for: 'UPDATE');
-// 校验并更新后提交；失败路径须 rollback。
-$db->commit();
+$result = $db->withTransaction(static function ($tx) use ($id, $changes) {
+    $row = $tx->selectOne('t_invoice', ['pk_invoice' => $id], hits: '', for: 'UPDATE');
+    if (!$row) return false;
+    return $tx->update('t_invoice', ['pk_invoice' => $id], $changes);
+});
 ```

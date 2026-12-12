@@ -8,16 +8,16 @@ SlightPHP 是一个轻量 PHP 框架，按照请求路径加载命名空间控�
 
 Tpl 默认启用上下文自动转义，已移除 `setContextMode()`、`getContextMode()` 及兼容编译分支。模板应传入原始数据，可信 HTML 用末尾 `|raw`；升级前需迁移手工编码、JSON 数据块和动态属性名，见 [6.x 升级与迁移指南](CHANGELOG.md#6x-升级与迁移指南)。
 
-已有应用升级统一参阅 [6.x 升级与迁移指南](CHANGELOG.md#6x-升级与迁移指南)，按起始版本检查控制器签名、模板实例、调度异常、JSON/语言资源、插件类名、Cookie 及默认自动转义。6.0 至 6.8 的修改统一汇总在 [6.x 更新记录](CHANGELOG.md#版本更新记录)。
+已有应用升级统一参阅 [6.x 升级与迁移指南](CHANGELOG.md#6x-升级与迁移指南)，按起始版本检查控制器签名、模板实例、调度异常、JSON/语言资源、插件类名、Cookie 及默认自动转义。6.0 至 6.9 的修改统一汇总在 [6.x 更新记录](CHANGELOG.md#版本更新记录)。
 
 ## 安装
 
 核心需要 PHP 8.0+。插件依赖通过 Composer 的 `suggest` 声明，默认不安装；使用 Db、Redis、Http、Session、Csrf 或 Captcha 时，再按需安装对应扩展或 Composer 包，见[插件依赖](docs/plugins.md#按需安装依赖)。
 
-当前发布版本为 6.8.2，Db 新增 `withDb($database, $callback)`，在当前连接上执行同步切库回调，退出时恢复默认库；恢复失败会停用该实例，事务由调用方管理。用法见 [Db 手册](docs/db.md)，升级见 [6.8.2 修改说明](CHANGELOG.md#682--2026-12-10)。安装命令使用对应的包版本：
+当前发布版本为 6.9.0，Db 仅保留 `withDb()` 切库和 `withTransaction()` 管理事务。升级前须迁移手动切库和事务控制调用。用法见 [Db 手册](docs/db.md)，升级见 [6.9.0 修改说明](CHANGELOG.md#690--2026-12-12)。安装命令使用对应的包版本：
 
 ```bash
-composer require hetao29/slightphp:^6.8.2
+composer require hetao29/slightphp:^6.9.0
 ```
 
 ## 创建应用

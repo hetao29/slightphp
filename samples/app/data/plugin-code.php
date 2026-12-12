@@ -41,18 +41,17 @@ use SlightPHP\Db;
 
 $db = new Db();
 if (!$db->init($privateConfig)) throw new RuntimeException('Connection failed');
-if (!$db->begin()) throw new RuntimeException('Transaction failed');
-try {
-    try {
-        if (!$db->useDb('information_schema')) throw new RuntimeException('Database switch failed');
-        $rows = $db->query('SELECT ? AS example_value, 1 + 1 AS calculation, DATABASE() AS current_database', [$message]);
-        if ($rows === false) throw new RuntimeException('Query failed');
-    } finally {
-        if (!$db->useDefaultDb()) throw new RuntimeException('Default database switch failed');
-    }
-    if (!$db->isDefaultDb()) throw new RuntimeException('Default database not restored');
-} finally {
-    if (!$db->rollback()) throw new RuntimeException('Rollback failed'); // 本实验没有表写入
+$rows = null;
+$db->withTransaction(static function ($tx) use ($message, &$rows) {
+    $rows = $tx->withDb('information_schema', static fn($scoped) =>
+        $scoped->query('SELECT ? AS example_value, 1 + 1 AS calculation, DATABASE() AS current_database', [$message])
+    );
+    return false; // 只读实验，演示回滚。
+});
+if (($rows[0]['current_database'] ?? null) !== 'information_schema') throw new RuntimeException('Query failed');
+$current = $db->query('SELECT DATABASE() AS current_database');
+if (($current[0]['current_database'] ?? null) !== $privateConfig['database']) {
+    throw new RuntimeException('Default database not restored');
 }
 PHP,
     'redis' => <<<'PHP'

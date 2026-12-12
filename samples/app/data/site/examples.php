@@ -277,19 +277,13 @@ if ($db->useConfig('tasks') !== true) {
     throw new \RuntimeException('Database connection failed');
 }
 PHP],
-            ['label' => 'Db · useDb() + useDefaultDb() + isDefaultDb()', 'code' => <<<'PHP'
-try {
-    if (!$db->useDb('information_schema')) {
-        throw new \RuntimeException('Database switch failed');
-    }
-    $current = $db->query('SELECT DATABASE() AS current_database');
-    if ($current === false) throw new \RuntimeException('Query failed');
-} finally {
-    if (!$db->useDefaultDb()) {
-        throw new \RuntimeException('Default database switch failed');
-    }
-}
-if (!$db->isDefaultDb()) throw new \RuntimeException('Default database not restored');
+            ['label' => 'Db · withTransaction() + withDb()', 'code' => <<<'PHP'
+$current = $db->withTransaction(static function ($tx) {
+    return $tx->withDb('information_schema', static fn($scoped) =>
+        $scoped->query('SELECT DATABASE() AS current_database')
+    );
+});
+if ($current === false) throw new \RuntimeException('Database operation failed');
 PHP],
             ['label' => 'Db · CRUD', 'code' => <<<'PHP'
 $id = $db->insert('sample_task', ['title' => 'Learn SlightPHP', 'done' => 0]);

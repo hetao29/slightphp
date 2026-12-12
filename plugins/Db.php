@@ -130,6 +130,8 @@ class Db
 		if (!empty($config)) self::init($config);
 		$this->_fields = new stdclass;
 	}
+	/** 禁止浅复制后共用同一个数据库连接。 */
+	private function __clone() {}
 	/**
 	 * 设置表名
 	 * @param string $table_name 后续记录操作使用的表名。
@@ -319,12 +321,14 @@ class Db
 	private $engine;
 	/** @var string|null 当前连接初始化时配置的默认数据库。 */
 	private $default_database;
-	/** @var string|null 最近一次成功初始化或通过 useDb() 切换的数据库名。 */
-	private $current_database;
-	/** @var bool 当前连接是否正在执行 withDb 回调；禁止嵌套作用域。 */
+	/** @var bool 切入、回调和还原期间禁止嵌套切库或替换连接。 */
 	private $database_scope_active = false;
-	/** @var bool 还原失败后永久停用此实例；只允许所有者回滚并丢弃。 */
-	private $database_scope_broken = false;
+	/** @var bool withTransaction 回调借用连接，事务由外层统一结束。 */
+	private $transaction_callback_active = false;
+	/** @var \RuntimeException|null 暂存事务回调内 withDb 的还原异常，防止回调捕获后掩盖连接失效。 */
+	private $transaction_restore_failure;
+	/** @var bool 还原或回滚失败后停用此实例。 */
+	private $connection_broken = false;
 	private $engine_name = "pdo_mysql";
 	private $allow_engines = array(
 		"pdo_mysql",
@@ -383,8 +387,7 @@ class Db
 	 */
 	public function init($params)
 	{
-		$this->assertDatabaseUsable();
-		$this->assertOutsideDatabaseScope();
+		$this->assertCanManageConnection();
 		if (is_object($params)) $params = (array)$params;
 
 		if (!isset($params['engine']) || !in_array($params['engine'], $this->allow_engines)) {
@@ -393,7 +396,6 @@ class Db
 		$this->setEngine($params['engine']);
 
 		$this->default_database = null;
-		$this->current_database = null;
 		$this->engine = new \SlightPHP\Db\PDO();
 		$this->engine->init($params);
 		if ($this->engine->connect() === false) {
@@ -405,62 +407,35 @@ class Db
 			return false;
 		}
 		$this->default_database = (string)($params['database'] ?? "");
-		$this->current_database = $this->default_database;
 		return true;
 	}
-	/**
-	 * 在当前 MySQL 连接上切换数据库；成功返回当前实例，可用于链式调用。
-	 * @param string $database 数据库名，作为完整标识符转义。
-	 * @return $this|false 当前实例；失败沿用 query 的警告及错误信息。
-	 */
-	public function useDb($database)
+	/** 将库名作为单个 MySQL 标识符转义，受影响行数为 0 也表示成功。 */
+	private function switchDatabase(string $database)
 	{
-		if ($this->query("USE `" . str_replace("`", "``", $database) . "`") === false) return false;
-		$this->current_database = (string)$database;
-		return $this;
+		return $this->query("USE `" . str_replace("`", "``", $database) . "`") !== false;
 	}
 	/**
-	 * 切回当前连接初始化时配置的默认数据库；成功返回当前实例，不重新建立连接。
-	 * @return $this|false 当前实例；未成功初始化、未配置默认库或切换失败时为 false。
-	 */
-	public function useDefaultDb()
-	{
-		if ($this->default_database === null || $this->default_database === "") return false;
-		return $this->useDb($this->default_database);
-	}
-	/**
-	 * 按类内记录判断当前是否使用默认库，不执行 SQL。
-	 * 库名按传入名称严格比较；通过 query() 或 execute() 直接执行 USE 不更新记录。
-	 * @return bool 当前使用默认库时为 true，其余情况为 false。
-	 */
-	public function isDefaultDb()
-	{
-		if ($this->database_scope_broken) {
-			return false;
-		}
-		if ($this->default_database === null || $this->default_database === "") return false;
-		return $this->current_database === $this->default_database;
-	}
-	/**
-	 * 在当前连接的局部作用域切库；回调结束或抛异常后恢复初始化默认库。
-	 * @param string $database 可信目标库名，沿 useDb 转义为完整标识符。
-	 * @param callable $callback 接收当前\SlightPHP\Db实例；不得带出别名、嵌套切库或管理事务。
-	 * @return mixed 还原成功后返回回调原始结果，包括 false、null 和零值。
-	 * @throws \LogicException 已处于切库作用域、当前非默认库，或回调尝试重建连接/管理事务。
-	 * @throws \RuntimeException 切库或还原失败；还原失败会停用此实例，原回调异常保留为 previous。
+	 * 在当前连接上切库执行同步回调，退出时显式恢复初始化默认库。
+	 * @param string $database 可信目标库名。
+	 * @param callable $callback 接收当前 \SlightPHP\Db 实例。
+	 * @return mixed 还原成功后原样返回回调结果，包括 false、null 和零值。
+	 * @throws \LogicException 未配置默认库、嵌套切库或回调内尝试重建连接、开启事务。
+	 * @throws \RuntimeException 切库或还原失败。还原失败时必须丢弃连接。
 	 * @throws \Throwable 回调异常在成功还原后原样传播。
 	 */
 	public function withDb(string $database, callable $callback)
 	{
 		$this->assertDatabaseUsable();
-		$this->assertOutsideDatabaseScope();
-		if (!$this->isDefaultDb()) {
-			throw new \LogicException('Database scope must start in the default database');
+		if ($this->database_scope_active) {
+			throw new \LogicException('Nested database scopes are not allowed');
+		}
+		if ($this->default_database === null || $this->default_database === "") {
+			throw new \LogicException('Database scope requires a default database');
 		}
 		$this->database_scope_active = true;
 		$failure = null;
 		try {
-			if ($this->useDb($database) === false) {
+			if (!$this->switchDatabase($database)) {
 				throw new \RuntimeException('Database switch failed');
 			}
 			return $callback($this);
@@ -468,49 +443,35 @@ class Db
 			$failure = $e;
 			throw $e;
 		} finally {
+			// 切库 SQL 可能已生效后才抛异常，任何退出路径都必须显式还原。
 			try {
-				// USE不是事务状态；回滚不能代替还原，也不能在失败后继续默认库SQL。
-				if ($this->useDefaultDb() === false) {
+				if (!$this->switchDatabase($this->default_database)) {
 					throw new \RuntimeException('Database default restore failed');
 				}
 			} catch (\Throwable $restore_failure) {
-				$this->database_scope_broken = true;
-				throw new \RuntimeException('Database default restore failed; discard connection', 0, $failure ?? $restore_failure);
+				$this->connection_broken = true;
+				$exception = new \RuntimeException('Database default restore failed; discard connection', 0, $failure ?? $restore_failure);
+				if ($this->transaction_callback_active) {
+					$this->transaction_restore_failure = $exception;
+				}
+				throw $exception;
 			} finally {
 				$this->database_scope_active = false;
 			}
 		}
 	}
-	/** @return void 还原失败后拒绝SQL、提交及重建；回滚仍由外层执行。 */
 	private function assertDatabaseUsable()
 	{
-		if ($this->database_scope_broken) {
-			throw new \RuntimeException('Database connection unusable after restore failure; discard connection');
+		if ($this->connection_broken) {
+			throw new \RuntimeException('Database connection unusable after cleanup failure; discard connection');
 		}
 	}
-	/** @return void 作用域只管理库选择；事务和连接生命周期由外层所有者管理。 */
-	private function assertOutsideDatabaseScope()
+	private function assertCanManageConnection()
 	{
-		if ($this->database_scope_active) {
-			throw new \LogicException('Nested database scopes and connection or transaction management inside withDb are not allowed');
+		$this->assertDatabaseUsable();
+		if ($this->database_scope_active || $this->transaction_callback_active) {
+			throw new \LogicException('Cannot reconnect or start a transaction inside withDb or withTransaction');
 		}
-	}
-	/**
-	 * useDb() 的兼容别名，保留原来的布尔返回值。
-	 * @param string $database 数据库名，作为完整标识符转义。
-	 * @return bool 是否切换成功。
-	 */
-	public function use($database)
-	{
-		return $this->useDb($database) !== false;
-	}
-	/**
-	 * useDefaultDb() 的兼容别名，保留原来的布尔返回值。
-	 * @return bool 是否切换成功；未成功初始化连接或未配置默认库时为 false。
-	 */
-	public function useDefault()
-	{
-		return $this->useDefaultDb() !== false;
 	}
 	/**
 	 * 控制下次 select 是否计算总数。新实例默认开启；每次 select 后关闭。
@@ -853,25 +814,52 @@ class Db
 		$this->assertDatabaseUsable();
 		return $this->engine->exec($sql);
 	}
-	/** @return bool 是否成功开始事务。 */
-	public function begin()
+	/**
+	 * 在原连接上执行一次同步事务。回调返回 false 或抛出异常时回滚，否则提交。
+	 * 回调中可顺序调用 withDb()，每次退出都恢复默认库。
+	 * @param callable $callback 接收当前 \SlightPHP\Db 实例。
+	 * @return mixed 开始失败或回调返回 false 且回滚成功时返回 false，提交成功后原样返回回调结果。
+	 * @throws \LogicException 嵌套事务、在 withDb 内开启事务或回调内重建连接。
+	 * @throws \RuntimeException 提交返回 false、还原或回滚失败。还原或回滚失败后必须丢弃连接。
+	 * @throws \Throwable 驱动或回调异常在清理成功后原样传播。
+	 */
+	public function withTransaction(callable $callback)
 	{
-		$this->assertDatabaseUsable();
-		$this->assertOutsideDatabaseScope();
-		return $this->engine->begin();
-	}
-	/** @return bool 是否成功提交事务。 */
-	public function commit()
-	{
-		$this->assertDatabaseUsable();
-		$this->assertOutsideDatabaseScope();
-		return $this->engine->commit();
-	}
-	/** @return bool 是否成功回滚事务。 */
-	public function rollback()
-	{
-		$this->assertOutsideDatabaseScope();
-		return $this->engine->rollback();
+		$this->assertCanManageConnection();
+		if ($this->engine === null || $this->engine->begin() === false) {
+			return false;
+		}
+		$failure = null;
+		$this->transaction_callback_active = true;
+		try {
+			$result = $callback($this);
+			if ($this->transaction_restore_failure === null && $result !== false) {
+				if ($this->engine->commit() === false) {
+					throw new \RuntimeException('Transaction commit failed; outcome unknown');
+				}
+				return $result;
+			}
+		} catch (\Throwable $e) {
+			$failure = $e;
+		} finally {
+			$this->transaction_callback_active = false;
+		}
+
+		// 即使回调捕获了还原异常，也必须回滚并向调用方报告连接失效。
+		$failure = $this->transaction_restore_failure ?? $failure;
+		$this->transaction_restore_failure = null;
+		try {
+			if ($this->engine->rollback() === false) {
+				throw new \RuntimeException('Transaction rollback failed');
+			}
+		} catch (\Throwable $rollback_failure) {
+			$this->connection_broken = true;
+			throw new \RuntimeException('Transaction rollback failed; discard connection', 0, $failure ?? $rollback_failure);
+		}
+		if ($failure !== null) {
+			throw $failure;
+		}
+		return false;
 	}
 	/**
 	 * 将字符串或键值集合转换为 SQL 片段；提供参数数组时绑定关联键的值。
